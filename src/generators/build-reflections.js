@@ -1,14 +1,16 @@
 import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { hasPraxisSection } from '../lib/concepts.js';
 import { loadReflections } from '../lib/reflections.js';
 import { renderReflectionMarkdown } from '../lib/markdown.js';
 import { escapeAttribute, escapeHtml } from '../lib/escape.js';
-import { canonicalFor, jsonLdScript, OGP_IMAGE, personRef, PERSON_NAME, SITE_NAME, SITE_URL } from '../lib/site.js';
+import { canonicalFor, jsonLdScript, OGP_IMAGE, personRef, PERSON_NAME, renderNavLinks, SITE_NAME, SITE_URL } from '../lib/site.js';
 
 const root = new URL('../../', import.meta.url);
 
 export async function buildReflections() {
   const reflections = await loadReflections();
+  const hasPraxis = await hasPraxisSection();
   const outputDir = new URL('reflection/posts/', root);
 
   await mkdir(outputDir, { recursive: true });
@@ -16,10 +18,15 @@ export async function buildReflections() {
 
   if (reflections.length > 0) {
     const template = await readFile(new URL('src/templates/reflection.html', root), 'utf8');
+    const navLinks = renderNavLinks({ homeHref: '../../index.html', hasPraxis });
 
     for (const reflection of reflections) {
       const description = reflection.description ?? reflection.title;
       const canonicalUrl = canonicalFor('reflection', reflection.slug);
+      // frontmatter の image（サイトの根からのパス）があれば、その記事のアイキャッチにする。1200×629 で作る。
+      const ogImage = reflection.image
+        ? new URL(String(reflection.image).replace(/^\/+/, ''), SITE_URL).href
+        : OGP_IMAGE;
       const dateModified = reflection.date && reflection.modifiedAt < reflection.date
         ? reflection.date
         : reflection.modifiedAt;
@@ -35,7 +42,7 @@ export async function buildReflections() {
         headline: reflection.title,
         description,
         inLanguage: 'ja',
-        image: OGP_IMAGE,
+        image: ogImage,
         ...(reflection.date ? { datePublished: reflection.date } : {}),
         dateModified,
         author: personRef(),
@@ -48,15 +55,20 @@ export async function buildReflections() {
         .replaceAll('{{title}}', () => escapeHtml(reflection.title))
         .replaceAll('{{description}}', () => escapeAttribute(description))
         .replaceAll('{{canonicalUrl}}', () => escapeAttribute(canonicalUrl))
+        .replaceAll('{{ogImage}}', () => escapeAttribute(ogImage))
         .replaceAll('{{jsonLd}}', () => jsonLdScript(article))
         .replaceAll('{{date}}', () => dateHtml)
+        .replaceAll('{{nav}}', () => navLinks)
         .replaceAll('{{body}}', () => indent(renderReflectionMarkdown(reflection.body_markdown), 8));
 
       await writeFile(new URL(`reflection/posts/${reflection.slug}.html`, root), html);
     }
   }
 
-  await writeFile(new URL('reflection/index.html', root), renderReflectionIndexPage(reflections));
+  await writeFile(
+    new URL('reflection/index.html', root),
+    renderReflectionIndexPage(reflections, renderNavLinks({ homeHref: '../index.html', hasPraxis })),
+  );
   await updateIndexReflections(reflections);
 
   console.log(`Built ${reflections.length} reflection posts`);
@@ -122,7 +134,7 @@ ${cards || '        <p class="section-intro">公開中のReflectionはまだあ�
     </section>`;
 }
 
-function renderReflectionIndexPage(reflections) {
+function renderReflectionIndexPage(reflections, navLinks) {
   const canonicalUrl = canonicalFor('reflection-index');
   const title = `Reflection — ${SITE_NAME}`;
   const socialTitle = `Reflection — ${PERSON_NAME}`;
@@ -174,10 +186,7 @@ ${indent(jsonLdScript(collectionPage), 2)}
   <header>
     <a class="site-name" href="../index.html">Yasuaki Kameoka</a>
     <nav>
-      <a href="../index.html">Home</a>
-      <a href="../index.html#style">Style</a>
-      <a href="../index.html#concepts">Concepts</a>
-      <a href="../index.html#aspiration">Aspiration</a>
+      ${navLinks}
       <button class="theme-toggle" aria-label="ダークモード切替">☾</button>
     </nav>
   </header>

@@ -201,7 +201,8 @@ section.profile-section {
     margin-bottom: 0;
     font-size: 0.78rem;
     line-height: 1.4;
-    letter-spacing: 0.22em;
+    /* 「Aspirations」が左の余白に収まり、右隣の一行に触れない字間 */
+    letter-spacing: 0.16em;
     color: var(--muted);
   }
 
@@ -370,6 +371,20 @@ section.profile-section {
   color: var(--muted);
   font-size: 0.82rem;
   letter-spacing: 0.04em;
+}
+
+/* 区分の見出しの下に置く一行（How I live — いかに生きるか） */
+.section-tagline {
+  margin-bottom: 1.35rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 919px) {
+  .section-label + .section-tagline {
+    margin-top: -0.9rem;
+  }
 }
 
 .style-ontology {
@@ -770,6 +785,18 @@ footer {
 
 .article-body p {
   margin-bottom: 1.5rem;
+}
+
+.article-body .article-figure {
+  margin: 0.5rem 0 2.5rem;
+}
+
+.article-body .article-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border, #e5e5e5);
+  border-radius: 4px;
 }
 
 .article-body .concept-epigraph {

@@ -25,10 +25,48 @@ export async function loadConceptMap() {
 export async function loadConcepts() {
   const concepts = await loadFromMarkdown();
 
-  return concepts
-    .filter((concept) => concept.is_published !== false)
+  // slug はそのまま出力ファイル名とURLになる。英小文字・数字・ハイフン以外を含む原稿は、
+  // 壊れたURLや意図しない場所への書き出しを避けるため、警告を出して生成から外す。
+  const published = concepts.filter((concept) => {
+    if (concept.is_published === false) return false;
+    if (SLUG_PATTERN.test(concept.slug)) return true;
+    if (!warnedSlugs.has(concept.sourcePath)) {
+      warnedSlugs.add(concept.sourcePath);
+      console.warn(`[warn] skipped ${concept.sourcePath}: slug "${concept.slug}" must use lowercase letters, digits and hyphens only`);
+    }
+    return false;
+  });
+
+  return dropDuplicateSlugs(published)
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 }
+
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const warnedSlugs = new Set();
+
+// Praxis のナビとトップページの節は、公開中の原稿があるときだけ出す。
+export async function hasPraxisSection() {
+  const concepts = await loadConcepts();
+  return concepts.some((concept) => concept.section === 'praxis');
+}
+
+// 同じ slug の公開原稿が複数あると、詳細ページは後の原稿で上書きされ、カードだけが重複する。
+// 後の原稿を残し、どの原稿を外したかを警告する。
+function dropDuplicateSlugs(concepts) {
+  const bySlug = new Map();
+  for (const concept of concepts) {
+    const previous = bySlug.get(concept.slug);
+    if (previous && !warnedDuplicateSlugs.has(`${previous.sourcePath}\n${concept.sourcePath}`)) {
+      warnedDuplicateSlugs.add(`${previous.sourcePath}\n${concept.sourcePath}`);
+      console.warn(`[warn] duplicate slug "${concept.slug}": using ${concept.sourcePath}, ignoring ${previous.sourcePath}`);
+    }
+    bySlug.delete(concept.slug);
+    bySlug.set(concept.slug, concept);
+  }
+  return [...bySlug.values()];
+}
+
+const warnedDuplicateSlugs = new Set();
 
 async function loadFromMarkdown() {
   const concepts = [];
@@ -58,6 +96,7 @@ async function loadFromMarkdown() {
         title,
         section: sectionForConcept(data, title),
         related_titles: parseList(data.related_titles) || (concept.relatedTitle ? [concept.relatedTitle] : []),
+        redirect_from: parseList(data.redirect_from) || [],
         body_markdown: body.trim(),
         summary_override: data.summary_override || null,
         sort_order: sortOrder,
@@ -83,23 +122,30 @@ const sectionByTitle = new Map([
 ]);
 
 function sectionForConcept(data, title) {
-  if (data.section === 'style' || data.section === 'concept') return data.section;
+  if (data.section === 'style' || data.section === 'concept' || data.section === 'praxis') return data.section;
   return sectionByTitle.get(title) ?? 'concept';
 }
 
+// Praxis の原稿は frontmatter の section: praxis で区別する。専用フォルダを作る場合だけ PRAXIS_DIR を指定し、
+// そのフォルダを下のどの読み込み元にも追加する。
 function conceptSourceDirectories() {
+  const praxisDirs = process.env.PRAXIS_DIR
+    ? [pathToFileURL(`${resolve(process.env.PRAXIS_DIR)}/`)]
+    : [];
+
   if (process.env.STYLE_DIR && process.env.CONCEPT_DIR) {
     return [
       pathToFileURL(`${resolve(process.env.STYLE_DIR)}/`),
       pathToFileURL(`${resolve(process.env.CONCEPT_DIR)}/`),
+      ...praxisDirs,
     ];
   }
 
   if (process.env.CONCEPTS_DIR) {
-    return [pathToFileURL(`${resolve(process.env.CONCEPTS_DIR)}/`)];
+    return [pathToFileURL(`${resolve(process.env.CONCEPTS_DIR)}/`), ...praxisDirs];
   }
 
-  return [new URL('../../content/concepts/', import.meta.url)];
+  return [new URL('../../content/concepts/', import.meta.url), ...praxisDirs];
 }
 
 function conceptMapSourceDirectories() {

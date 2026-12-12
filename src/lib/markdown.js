@@ -195,6 +195,12 @@ export function renderMarkdown(markdown) {
       return `<h${level}>${escapeHtml(heading[2].trim())}</h${level}>`;
     }
 
+    const image = block.trim().match(/^!\[([^\]\n]*)\]\(([^)\s]+)\)$/);
+    if (image) {
+      const [, alt, src] = image;
+      return `<figure class="article-figure"><a href="${escapeAttribute(src)}" target="_blank" rel="noopener"><img src="${escapeAttribute(src)}" alt="${escapeAttribute(alt)}" loading="lazy"></a></figure>`;
+    }
+
     if (block.split(/\r?\n/).every((line) => line.startsWith('\t'))) {
       const lines = block.split(/\r?\n/)
         .map((line) => line.replace(/^\t/, '').trim())

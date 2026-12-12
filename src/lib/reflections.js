@@ -45,18 +45,21 @@ async function loadFromMarkdown() {
     const tags = parseList(data.tags);
     const styles = parseList(data.styles);
     const concepts = parseList(data.concepts);
+    const praxis = parseList(data.praxis);
     const aspirations = parseList(data.aspirations);
     reflections.push({
       slug,
       title: data.title,
       date: data.date || null,
       description: data.description || null,
+      image: data.image || null,
       doi: normalizeDoi(data.doi, fileURLToPath(sourceUrl)),
       tags,
       styles,
       concepts,
+      praxis,
       aspirations,
-      references: [...new Set([...tags, ...styles, ...concepts, ...aspirations])],
+      references: [...new Set([...tags, ...styles, ...concepts, ...praxis, ...aspirations])],
       body_markdown: body.trim(),
       is_published: parseBoolean(data.is_published, true),
       sourcePath: fileURLToPath(sourceUrl),

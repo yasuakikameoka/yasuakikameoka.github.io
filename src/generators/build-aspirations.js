@@ -1,10 +1,11 @@
 import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { loadAspirations } from '../lib/aspirations.js';
+import { hasPraxisSection } from '../lib/concepts.js';
 import { renderConceptMarkdown } from '../lib/markdown.js';
 import { escapeAttribute, escapeHtml } from '../lib/escape.js';
 import { renderResonancesSection } from '../lib/reflection-cards.js';
-import { canonicalFor, jsonLdScript, OGP_IMAGE, personRef, SITE_URL } from '../lib/site.js';
+import { canonicalFor, jsonLdScript, OGP_IMAGE, personRef, renderNavLinks, renderSectionHeading, SECTIONS, SITE_URL } from '../lib/site.js';
 
 const root = new URL('../../', import.meta.url);
 
@@ -15,6 +16,7 @@ const SUMMARY_ONLY = true;
 export async function buildAspirations(reflectionsBySlug = new Map()) {
   const aspirations = await loadAspirations();
   const template = await readFile(new URL('src/templates/aspiration.html', root), 'utf8');
+  const navLinks = renderNavLinks({ homeHref: '../index.html', hasPraxis: await hasPraxisSection() });
 
   await mkdir(new URL('aspirations/', root), { recursive: true });
   await clearGeneratedAspirationPages();
@@ -52,6 +54,7 @@ export async function buildAspirations(reflectionsBySlug = new Map()) {
       .replaceAll('{{canonicalUrl}}', () => escapeAttribute(canonicalUrl))
       .replaceAll('{{jsonLd}}', () => jsonLdScript(article))
       .replaceAll('{{label}}', () => escapeHtml(label))
+      .replaceAll('{{nav}}', () => navLinks)
       .replaceAll('{{summary}}', () => escapeHtml(aspiration.summary))
       .replaceAll('{{body}}', () => indent(renderConceptMarkdown(aspiration.source_markdown), 8))
       .replaceAll('{{resonances}}', () => renderResonancesSection(resonances));
@@ -110,8 +113,8 @@ function renderAspirationSection(aspirations) {
         </a>`;
   }).join('\n\n');
 
-  return `    <section id="aspiration">
-      <p class="section-label">Aspiration</p>
+  return `    <section id="${SECTIONS.aspiration.anchor}">
+      ${renderSectionHeading('aspiration')}
       <div class="aspiration-list">
 ${cards}
       </div>

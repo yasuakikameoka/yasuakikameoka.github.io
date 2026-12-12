@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { loadAspirations } from '../lib/aspirations.js';
 import { loadConceptMap, loadConcepts } from '../lib/concepts.js';
 import { loadReflections } from '../lib/reflections.js';
-import { canonicalFor, formatDate } from '../lib/site.js';
+import { canonicalFor, formatDate, SECTIONS } from '../lib/site.js';
 
 const root = new URL('../../', import.meta.url);
 const rootPath = fileURLToPath(root);
@@ -21,6 +21,7 @@ export async function buildSitemap() {
     ['', new URL('.', root)],
     ['concepts/', new URL('concepts/', root)],
     ['style/', new URL('style/', root)],
+    ['praxis/', new URL('praxis/', root)],
     ['reflection/', new URL('reflection/', root)],
     ['reflection/posts/', new URL('reflection/posts/', root)],
     ['aspirations/', new URL('aspirations/', root)],
@@ -28,7 +29,7 @@ export async function buildSitemap() {
 
   const generatedConcepts = generatedPages(
     concepts,
-    (concept) => `${concept.section === 'style' ? 'style' : 'concepts'}/${concept.slug}.html`,
+    (concept) => `${(SECTIONS[concept.section] ?? SECTIONS.concept).dir}/${concept.slug}.html`,
     outputPaths,
   );
   const generatedReflections = generatedPages(
@@ -65,6 +66,13 @@ export async function buildSitemap() {
       .filter(({ source }) => source.section === 'style')
       .map(({ source, outputPath }) => ({
         loc: canonicalFor('style', source.slug),
+        outputPath,
+        sourceLastmod: source.modifiedAt,
+      })),
+    ...generatedConcepts
+      .filter(({ source }) => source.section === 'praxis')
+      .map(({ source, outputPath }) => ({
+        loc: canonicalFor('praxis', source.slug),
         outputPath,
         sourceLastmod: source.modifiedAt,
       })),

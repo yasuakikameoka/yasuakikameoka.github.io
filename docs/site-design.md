@@ -71,8 +71,10 @@ PCとスマートフォンの双方で読みやすくし、ライトモードと
 ├── sitemap.xml                        ビルド時に自動生成するサイトマップ
 ├── favicon.png                        192×192のサイトアイコン
 ├── apple-touch-icon.png               180×180のApple touch icon
-├── content/concepts/*.md             Vault未設定時のStyle・Conceptフォールバック原稿
-├── content/reflections/*.md          Vault未設定時のReflectionフォールバック原稿
+├── content/concepts/*.md             Style・Concept・Praxisの原稿
+├── content/reflections/*.md          Reflectionの原稿
+├── content/aspirations/*.md          Aspirationの原稿
+├── .github/workflows/publish.yml      生成と公開の自動実行
 ├── src/generators/                    静的HTMLの生成処理
 ├── src/lib/                           原稿の読込・Markdown変換
 │   └── site.js                        URL・人物・SEOの共通定数とヘルパー
@@ -82,9 +84,9 @@ PCとスマートフォンの双方で読みやすくし、ライトモードと
 └── images/                            プロフィール・OGP画像
 ```
 
-原稿の正本はObsidian Vaultに置く。ビルドは `.env` または実行環境で指定された `STYLE_DIR`、`CONCEPT_DIR`、`REFLECTIONS_DIR` を直接読む。`STYLE_DIR` と `CONCEPT_DIR` の両方がある場合はStyleとConceptを別フォルダから読み、frontmatterの `section` で表示先を区分する。
+公開した原稿の正本はリポジトリの `content/` に置く。下書きはObsidian Vaultで書き、公開するときに `content/` へ移す。Vaultの元のノートは残し、公開した本文を公開ページのURLに置き換える。公開後の修正は `content/` の原稿だけに行う。
 
-環境変数がない場合は、後方互換として `CONCEPTS_DIR`、さらに `content/concepts/` を読む。`content/` は正本ではなく、Vault未設定時のフォールバックであり、当面は削除しない。
+リポジトリは公開設定のため、`content/` に置いた文章は `is_published: false` でも誰でも読める。下書きと、サイトに出ない節（`Notes`、`Resonances`、詳細ページを作っていないAspirationの本文）は `content/` に入れず、Vaultに残す。
 
 主な閲覧経路は次のとおり。
 
@@ -140,9 +142,9 @@ Concept Mapの導入文は通常のConceptカードとしては扱わない。�
 
 各コンセプトを長文で読むための記事ページ。タイトル、関連する英語名、要約、本文を表示する。
 
-正本はObsidian VaultのStyle・Conceptフォルダに置き、`src/templates/concept.html` を使って生成する。生成後のHTMLを直接編集しても、次回のビルドで上書きされる。
+正本は `content/concepts/` に置き、`src/templates/concept.html` を使って生成する。生成後のHTMLを直接編集しても、次回のビルドで上書きされる。
 
-出力先はfrontmatterの `section` で決まる。`style` は `style/`、`concept` は `concepts/`、`praxis` は `praxis/` に出力する。Praxisの原稿はStyle・Conceptのフォルダに置いたまま `section: praxis` と書けばよく、専用のフォルダを作る場合だけ `.env` に `PRAXIS_DIR` を指定する（ほかの読み込み元に追加して読む）。
+出力先はfrontmatterの `section` で決まる。`style` は `style/`、`concept` は `concepts/`、`praxis` は `praxis/` に出力する。Praxisの原稿もStyle・Conceptと同じ `content/concepts/` に置き、`section: praxis` と書く。
 
 区分やslugを変えてURLが変わる原稿には、frontmatterの `redirect_from` に旧パスを書く（例: `redirect_from: style/payoff-driven.html`。複数あるときはカンマで区切る）。ビルドは旧パスに、新しいページへ転送するだけのページ（meta refreshとcanonical）を置く。旧パスが公開中の別ページと重なる場合は置かない。転送ページはsitemapに載せない。旧slugを `styles` や `concepts` に書いているReflectionは、そのまま移した先のページのResonancesに表示される。
 
@@ -150,7 +152,7 @@ slugはそのまま出力ファイル名とURLになるので、英小文字・�
 
 ### Aspiration詳細 `aspirations/<slug>.html`
 
-トップページで示した将来像を具体化するページ。正本はObsidian VaultのAspirationフォルダに置き、`ASPIRATIONS_DIR` で指定する。原稿はConceptと同じ `## Title` / `## Epigraph` / `## Summary` / `## Perspective` / `## Explication` / `## Notes` 形式で、frontmatterの `slug`、`title`、`sort_order`、`is_published` を読む。生成後のHTMLを直接編集しても、次回のビルドで上書きされる。
+トップページで示した将来像を具体化するページ。正本は `content/aspirations/` に置く。原稿はConceptと同じ `## Title` / `## Epigraph` / `## Summary` / `## Perspective` / `## Explication` / `## Notes` 形式で、frontmatterの `slug`、`title`、`sort_order`、`is_published` を読む。生成後のHTMLを直接編集しても、次回のビルドで上書きされる。
 
 本文はTitle、Epigraph、Summary、Resonances、Notesを除外した部分を使う。PerspectiveやExplicationが空で本文のないAspirationは、トップページでは非リンクのカードとして表示し、詳細ページは生成しない。Reflectionのfrontmatterに`aspirations: <slug>`を指定すると、対応するAspiration詳細にカードが表示される。Aspirationのslugはfrontmatterの `slug` を用いる。
 
@@ -164,7 +166,7 @@ slugはそのまま出力ファイル名とURLになるので、英小文字・�
 
 個々のReflectionを長文で読むための記事ページ。タイトル、日付、本文を表示する。
 
-正本はObsidian Vaultまたはフォールバックの `content/reflections/` に置き、`src/templates/reflection.html` を使って生成する。生成後のHTMLを直接編集しても、次回のビルドで上書きされる。
+正本は `content/reflections/` に置き、`src/templates/reflection.html` を使って生成する。生成後のHTMLを直接編集しても、次回のビルドで上書きされる。
 
 ### 百代フェローシップ `fellowship/index.html`
 
@@ -187,9 +189,7 @@ slugはそのまま出力ファイル名とURLになるので、英小文字・�
 - Aspirationのタイトル、要約、本文、および詳細ページ生成有無
 - Reflectionのタイトル、日付、説明、本文、およびStyle・Concept・Aspirationとの接続
 
-新規原稿はObsidian Vault側で作成する。Style・Concept・Praxisは `STYLE_DIR` と `CONCEPT_DIR` を分けて指定し（Praxis専用のフォルダを作る場合は `PRAXIS_DIR` も指定する）、frontmatterの `section`、`slug`、`sort_order`、`is_published`、`redirect_from` を読む。Aspirationは `ASPIRATIONS_DIR` を指定し、Conceptと同じ本文形式から読み込む。Reflectionは `REFLECTIONS_DIR` を指定し、frontmatterの `slug`、`title`、`date`、`description`、`styles`、`concepts`、`praxis`、`aspirations` を読む。Reflectionの接続先は `styles`、`concepts`、`praxis`、`aspirations` にslugをカンマ区切りで指定する。従来の`tags`もStyle・Conceptの接続先として読み込む。
-
-`STYLE_DIR` と `CONCEPT_DIR` が未設定の場合は、後方互換として `CONCEPTS_DIR`、さらに `content/concepts/` を読む。`ASPIRATIONS_DIR` が未設定の場合は `content/aspirations/` を読み、`REFLECTIONS_DIR` が未設定の場合は `content/reflections/` を読む。`content/` はローカルフォールバックであり、編集上の正本ではない。
+新規原稿はObsidian Vaultで書き、公開するときに `content/` へ移す。Style・Concept・Praxisは `content/concepts/` に置き、frontmatterの `section`、`slug`、`sort_order`、`is_published`、`redirect_from` を読む。Aspirationは `content/aspirations/` に置き、Conceptと同じ本文形式から読み込む。Reflectionは `content/reflections/` に置き、frontmatterの `slug`、`title`、`date`、`description`、`styles`、`concepts`、`praxis`、`aspirations` を読む。Reflectionの接続先は `styles`、`concepts`、`praxis`、`aspirations` にslugをカンマ区切りで指定する。従来の`tags`もStyle・Conceptの接続先として読み込む。
 
 Style・Concept・Aspiration本文では、行頭タブで始まる段落を引用ではない補足ブロックとして扱う。生成時は `aside.supplement` に変換し、引用とは別の字下げ本文として表示する。
 
@@ -236,7 +236,7 @@ OGPとTwitter Cardの画像は、全ページで`https://yasuakikameoka.github.i
 
 `sitemap.xml`は`src/generators/build-sitemap.js`が公開中かつ`readdir`で実際のHTML出力を確認できたページから作る。同じ出力パスになるslugがある場合は、生成器と同じく最後に書き出されたページをそのファイルの実体として扱い、URLを重複させない。`concepts/index.html`はConcept Mapの予約パスとして詳細ページ候補から除外する。掲載順はトップ、Concept Map、Concept詳細、Style詳細、Praxis詳細、Reflection一覧、Reflection詳細、Aspiration詳細である。`redirect_from` で置いた転送ページは載せない。
 
-各ページはリポジトリ相対のHTML出力パスを持ち、`lastmod`には原稿側の更新日とHTML側のgit変更日の新しい方を使う。原稿側は、詳細ページではMarkdownのローカル日付のmtime、Concept Mapではmap原稿と実際に生成されたConcept・Style・Praxis原稿の最大値、Reflection一覧では実際に生成された公開Reflection原稿の最大値である。HTML側は未コミットまたは未追跡ならビルド当日（JST）、それ以外はそのHTMLに対する`git log`の最新日とする。トップには原稿側の更新日がないためHTML側だけを使い、gitが使えない場合は`index.html`のmtimeにフォールバックする。他ページでgit日付が得られない場合は原稿側の更新日だけを使う。
+原稿の更新日は `src/lib/source-date.js` が決め、JSON-LDの`dateModified`と`sitemap.xml`の`lastmod`に使う。原稿ごとに`git log`の最新日（JST）を使い、未コミットの変更があるときは当日とする。GitHub上ではファイルの日付が取得した日になるため、mtimeは使わない。リポジトリに取り込む前の更新日は `content/imported-dates.json` に原稿の内容のsha256ごとに記録し、取り込んだまま直していない原稿に使う。Concept MapとReflection一覧の`lastmod`は、載せている原稿の更新日の最大値とする。トップは`index.html`の変更日を使う。
 
 ## 6. 更新時のルール
 
@@ -265,6 +265,6 @@ OGPとTwitter Cardの画像は、全ページで`https://yasuakikameoka.github.i
 7. 生成対象のHTMLを直接編集していないことを確認する
 8. `sitemap.xml`に新規ページが載っていることを確認する
 9. 各HTMLのJSON-LDを小さな`node -e`スクリプトで抜き出し、`JSON.parse`が通ることを確認する
-10. 問題がなければ手動で `git add` / `git commit` / `git push` する
+10. 問題がなければ `main` に入れる。`.github/workflows/publish.yml` がページを生成し、公開中のページが消えていないことを `src/check-published.js` で確かめてから公開する
 
 公開前の確認事項は `docs/github-publish-checklist.md` も参照する。

@@ -1,6 +1,6 @@
 # Profile Page
 
-Obsidianで磨いたMarkdownから、公開用の静的HTMLを生成するプロフィールサイトです。データベースやCMSは使いません。
+`content/` のMarkdownから、公開用の静的HTMLを生成するプロフィールサイトです。データベースやCMSは使いません。
 
 ## 設計書
 
@@ -10,24 +10,19 @@ Obsidianで磨いたMarkdownから、公開用の静的HTMLを生成するプロ
 
 ## 更新フロー
 
-1. `docs/site-design.md` を確認する
-2. Obsidian Vault内のStyle、Concept、Reflection原稿を編集する
-3. 設計に影響する変更を `docs/site-design.md` に反映する
-4. `npm run publish` を実行する
-5. `npm run serve` で生成された `index.html`、Style・Concept・Praxis・Aspiration詳細、Reflection詳細を確認する
-6. 問題なければ手動で `git add` / `git commit` / `git push` する
+MacのObsidianで原稿を開く手順は [`docs/obsidian-setup.md`](docs/obsidian-setup.md) にあります。
 
-`concepts/*.html`、`style/*.html`、`praxis/*.html` はビルドのたびに、現在のMarkdownだけから作り直されます。`sitemap.xml`も公開対象の生成ページ、原稿の更新日、生成HTMLのgit変更日から自動生成されるため、直接編集しません。`npm run publish` はビルドと確認手順の表示だけを行い、git操作は行いません。
+公開した原稿の正本は `content/` です。下書きは非公開のObsidian Vaultで書き、公開するときに `content/` へ移します。このリポジトリは公開設定なので、`content/` に置いたものは `is_published: false` でも誰でも読めます。
 
-原稿の正本はObsidian Vaultです。`.env` に次の環境変数を設定すると、ビルドはVaultを直接読みます。値にスペースが含まれていても、Node.jsの `--env-file-if-exists` で読む場合はクォート不要です。
+1. Vaultの原稿を `content/reflections/`（Style・Concept・Praxisは `content/concepts/`、Aspirationは `content/aspirations/`）に移す。公開しないメモ（`Notes` の節など）は外す
+2. Vaultの元のノートは残し、公開した本文を公開ページのURLに置き換える。`Notes` や `Resonances` などの公開しない節はVaultに残す
+3. `main` に送ると、`.github/workflows/publish.yml` がページを生成して公開する
 
-```bash
-STYLE_DIR=/absolute/path/to/Obsidian/Vault/1_Style
-CONCEPT_DIR=/absolute/path/to/Obsidian/Vault/2_Concept
-REFLECTIONS_DIR=/absolute/path/to/Obsidian/Vault/4_Reflection
-```
+公開後の修正は `content/` の原稿だけを直します。設計に影響する変更は `docs/site-design.md` にも反映します。
 
-`STYLE_DIR` と `CONCEPT_DIR` の両方が設定されている場合、StyleとConceptを別フォルダから読み込みます。Praxisの原稿はどちらのフォルダに置いてもよく、frontmatterの `section: praxis` で区別します。専用のフォルダを作る場合だけ `PRAXIS_DIR` を追加で指定します。未設定の場合は、後方互換として `CONCEPTS_DIR`、さらに `content/concepts/` にフォールバックします。`content/` は正本ではなく、Vault未設定時のフォールバックとして残しています。
+公開中のページが生成結果から消える場合、`src/check-published.js` が公開を止めます。意図してページを消すときは、GitHubのActions画面から `allow_removed` を付けて実行します。
+
+手元で確かめるときは `npm run publish` のあと `npm run serve` を実行します。`concepts/*.html`、`style/*.html`、`praxis/*.html`、`reflection/`、`sitemap.xml` は生成物なので直接編集しません。
 
 ローカル表示：
 

@@ -4,3 +4,7 @@
 **/.DS_Store
 node_modules/
 /_site/
+
+# Obsidian でこのフォルダを開いたときの設定
+.obsidian/
+.trash/

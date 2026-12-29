@@ -84,9 +84,9 @@ PCとスマートフォンの双方で読みやすくし、ライトモードと
 └── images/                            プロフィール・OGP画像
 ```
 
-公開した原稿の正本はリポジトリの `content/` に置く。下書きはObsidian Vaultで書き、公開するときに `content/` へ移す。Vaultには同じ名前のノートを残し、公開ページのURLだけを書く。公開後の修正は `content/` の原稿だけに行う。
+公開した原稿の正本はリポジトリの `content/` に置く。下書きはObsidian Vaultで書き、公開するときに `content/` へ移す。Vaultの元のノートは残し、公開した本文を公開ページのURLに置き換える。公開後の修正は `content/` の原稿だけに行う。
 
-リポジトリは公開設定のため、`content/` に置いた文章は `is_published: false` でも誰でも読める。下書きと、`Notes` の節のような公開しないメモは `content/` に入れない。
+リポジトリは公開設定のため、`content/` に置いた文章は `is_published: false` でも誰でも読める。下書きと、サイトに出ない節（`Notes`、`Resonances`、詳細ページを作っていないAspirationの本文）は `content/` に入れず、Vaultに残す。
 
 主な閲覧経路は次のとおり。
 

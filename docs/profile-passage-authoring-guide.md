@@ -6,7 +6,7 @@
 
 ## 0. 対象フォルダ
 
-原稿の正本は、Obsidian Vault内の次のフォルダに置かれている。
+下書きは、Obsidian Vault内の次のフォルダで書く。公開した原稿の正本は、サイトのリポジトリの `content/` に置く（`docs/site-design.md` を参照）。
 
 ```text
 00_ProfilePassage/

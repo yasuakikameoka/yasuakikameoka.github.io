@@ -10,10 +10,12 @@
 
 ## 更新フロー
 
+MacのObsidianで原稿を開く手順は [`docs/obsidian-setup.md`](docs/obsidian-setup.md) にあります。
+
 公開した原稿の正本は `content/` です。下書きは非公開のObsidian Vaultで書き、公開するときに `content/` へ移します。このリポジトリは公開設定なので、`content/` に置いたものは `is_published: false` でも誰でも読めます。
 
 1. Vaultの原稿を `content/reflections/`（Style・Concept・Praxisは `content/concepts/`、Aspirationは `content/aspirations/`）に移す。公開しないメモ（`Notes` の節など）は外す
-2. Vaultの元のノートは、公開ページのURLだけを書いたノートに置き換える
+2. Vaultの元のノートは残し、公開した本文を公開ページのURLに置き換える。`Notes` や `Resonances` などの公開しない節はVaultに残す
 3. `main` に送ると、`.github/workflows/publish.yml` がページを生成して公開する
 
 公開後の修正は `content/` の原稿だけを直します。設計に影響する変更は `docs/site-design.md` にも反映します。

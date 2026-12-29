@@ -1,7 +1,6 @@
-import { readFile, readdir, stat } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { formatDate } from './site.js';
+import { readFile, readdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { sourceDate } from './source-date.js';
 
 export async function loadReflections() {
   const reflections = await loadFromMarkdown();
@@ -34,10 +33,7 @@ async function loadFromMarkdown() {
   const reflections = [];
   for (const file of files.filter((name) => name.endsWith('.md') && !name.startsWith('_')).sort()) {
     const sourceUrl = new URL(file, sourceDir);
-    const [raw, sourceStat] = await Promise.all([
-      readFile(sourceUrl, 'utf8'),
-      stat(sourceUrl),
-    ]);
+    const raw = await readFile(sourceUrl, 'utf8');
     const { data, body } = parseFrontmatter(raw);
     if (!data.title) continue;
 
@@ -63,7 +59,7 @@ async function loadFromMarkdown() {
       body_markdown: body.trim(),
       is_published: parseBoolean(data.is_published, true),
       sourcePath: fileURLToPath(sourceUrl),
-      modifiedAt: formatDate(sourceStat.mtime),
+      modifiedAt: sourceDate(sourceUrl, raw),
     });
   }
   return reflections;
@@ -91,9 +87,6 @@ function normalizeDoi(value, sourceLabel) {
 }
 
 function reflectionSourceDirectory() {
-  if (process.env.REFLECTIONS_DIR) {
-    return pathToFileURL(`${resolve(process.env.REFLECTIONS_DIR)}/`);
-  }
   return new URL('../../content/reflections/', import.meta.url);
 }
 

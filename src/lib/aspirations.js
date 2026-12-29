@@ -1,8 +1,7 @@
-import { readFile, readdir, stat } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readFile, readdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { extractSection, removeConceptMetadataSections } from './markdown.js';
-import { formatDate } from './site.js';
+import { sourceDate } from './source-date.js';
 
 export async function loadAspirations() {
   const aspirations = await loadFromMarkdown();
@@ -23,10 +22,7 @@ async function loadFromMarkdown() {
   const aspirations = [];
   for (const file of files.filter((name) => name.endsWith('.md') && !name.startsWith('_')).sort()) {
     const sourceUrl = new URL(file, sourceDir);
-    const [raw, sourceStat] = await Promise.all([
-      readFile(sourceUrl, 'utf8'),
-      stat(sourceUrl),
-    ]);
+    const raw = await readFile(sourceUrl, 'utf8');
     const { data, body } = parseFrontmatter(raw);
 
     const title = data.title || firstSectionLine(body, 'Title');
@@ -51,7 +47,7 @@ async function loadFromMarkdown() {
       hasBody: bodyMarkdown.trim() !== '',
       is_published: parseBoolean(data.is_published, true),
       sourcePath: fileURLToPath(sourceUrl),
-      modifiedAt: formatDate(sourceStat.mtime),
+      modifiedAt: sourceDate(sourceUrl, raw),
     });
   }
 
@@ -63,9 +59,6 @@ function firstSectionLine(markdown, heading) {
 }
 
 function aspirationSourceDirectory() {
-  if (process.env.ASPIRATIONS_DIR) {
-    return pathToFileURL(`${resolve(process.env.ASPIRATIONS_DIR)}/`);
-  }
   return new URL('../../content/aspirations/', import.meta.url);
 }
 

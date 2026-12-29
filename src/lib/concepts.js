@@ -1,15 +1,11 @@
-import { readFile, readdir, stat } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { formatDate } from './site.js';
+import { readFile, readdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { sourceDate } from './source-date.js';
 
 export async function loadConceptMap() {
   const mapFile = await findConceptMapFile();
   const sourceUrl = new URL(mapFile.file, mapFile.sourceDir);
-  const [raw, sourceStat] = await Promise.all([
-    readFile(sourceUrl, 'utf8'),
-    stat(sourceUrl),
-  ]);
+  const raw = await readFile(sourceUrl, 'utf8');
   const { data, body } = parseFrontmatter(raw);
   return {
     description: data.description || '',
@@ -18,7 +14,7 @@ export async function loadConceptMap() {
     epigraph_attribution: data.epigraph_attribution || '',
     body_markdown: body.trim(),
     sourcePath: fileURLToPath(sourceUrl),
-    modifiedAt: formatDate(sourceStat.mtime),
+    modifiedAt: sourceDate(sourceUrl, raw),
   };
 }
 
@@ -75,10 +71,7 @@ async function loadFromMarkdown() {
 
     for (const file of files.filter(isMarkdownContentFile).sort()) {
       const sourceUrl = new URL(file, sourceDir);
-      const [raw, sourceStat] = await Promise.all([
-        readFile(sourceUrl, 'utf8'),
-        stat(sourceUrl),
-      ]);
+      const raw = await readFile(sourceUrl, 'utf8');
       const { data, body } = parseFrontmatter(raw);
       if (isConceptMapFile(file, data)) continue;
 
@@ -102,7 +95,7 @@ async function loadFromMarkdown() {
         sort_order: sortOrder,
         is_published: parseBoolean(data.is_published, true),
         sourcePath: fileURLToPath(sourceUrl),
-        modifiedAt: formatDate(sourceStat.mtime),
+        modifiedAt: sourceDate(sourceUrl, raw),
       });
     }
   }
@@ -126,40 +119,15 @@ function sectionForConcept(data, title) {
   return sectionByTitle.get(title) ?? 'concept';
 }
 
-// Praxis の原稿は frontmatter の section: praxis で区別する。専用フォルダを作る場合だけ PRAXIS_DIR を指定し、
-// そのフォルダを下のどの読み込み元にも追加する。
+// Style・Concept・Praxis の原稿は同じフォルダに置き、frontmatter の section で区別する。
 function conceptSourceDirectories() {
-  const praxisDirs = process.env.PRAXIS_DIR
-    ? [pathToFileURL(`${resolve(process.env.PRAXIS_DIR)}/`)]
-    : [];
-
-  if (process.env.STYLE_DIR && process.env.CONCEPT_DIR) {
-    return [
-      pathToFileURL(`${resolve(process.env.STYLE_DIR)}/`),
-      pathToFileURL(`${resolve(process.env.CONCEPT_DIR)}/`),
-      ...praxisDirs,
-    ];
-  }
-
-  if (process.env.CONCEPTS_DIR) {
-    return [pathToFileURL(`${resolve(process.env.CONCEPTS_DIR)}/`), ...praxisDirs];
-  }
-
-  return [new URL('../../content/concepts/', import.meta.url), ...praxisDirs];
-}
-
-function conceptMapSourceDirectories() {
-  if (process.env.STYLE_DIR && process.env.CONCEPT_DIR) {
-    return [pathToFileURL(`${resolve(process.env.CONCEPT_DIR)}/`)];
-  }
-
-  return conceptSourceDirectories();
+  return [new URL('../../content/concepts/', import.meta.url)];
 }
 
 async function findConceptMapFile() {
   const candidates = [];
 
-  for (const sourceDir of conceptMapSourceDirectories()) {
+  for (const sourceDir of conceptSourceDirectories()) {
     const files = (await readdir(sourceDir)).filter(isMarkdownContentFile).sort();
     for (const file of files) {
       const raw = await readFile(new URL(file, sourceDir), 'utf8');
@@ -171,7 +139,7 @@ async function findConceptMapFile() {
   return candidates.find(({ data }) => data.type === 'concept-map')
     ?? candidates.find(({ file }) => conceptMapFilenamePattern.test(file))
     ?? candidates.find(({ file }) => file === defaultConceptMapFilename)
-    ?? { file: defaultConceptMapFilename, sourceDir: conceptMapSourceDirectories()[0], data: {} };
+    ?? { file: defaultConceptMapFilename, sourceDir: conceptSourceDirectories()[0], data: {} };
 }
 
 const defaultConceptMapFilename = '0. Concepts.md';

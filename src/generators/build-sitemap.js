@@ -1,13 +1,12 @@
-import { execFileSync } from 'node:child_process';
-import { readdir, stat, writeFile } from 'node:fs/promises';
+import { readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { loadAspirations } from '../lib/aspirations.js';
 import { loadConceptMap, loadConcepts } from '../lib/concepts.js';
 import { loadReflections } from '../lib/reflections.js';
-import { canonicalFor, formatDate, SECTIONS } from '../lib/site.js';
+import { canonicalFor, SECTIONS } from '../lib/site.js';
+import { gitFileDate, todayInJst } from '../lib/source-date.js';
 
 const root = new URL('../../', import.meta.url);
-const rootPath = fileURLToPath(root);
 const RESERVED_OUTPUT_PATHS = new Set(['concepts/index.html']);
 
 export async function buildSitemap() {
@@ -48,7 +47,6 @@ export async function buildSitemap() {
       loc: canonicalFor('home'),
       outputPath: 'index.html',
       sourceLastmod: null,
-      fallbackToOutputMtime: true,
     },
     {
       loc: canonicalFor('concept-map'),
@@ -97,7 +95,7 @@ export async function buildSitemap() {
   for (const page of pages) {
     entries.push({
       loc: page.loc,
-      lastmod: await pageLastModified(page),
+      lastmod: pageLastModified(page),
     });
   }
 
@@ -138,51 +136,9 @@ function latestDate(values) {
   return values.filter(Boolean).sort().at(-1) ?? '';
 }
 
-function gitPageDate(outputPath) {
-  try {
-    const status = execFileSync('git', ['status', '--porcelain', '--', outputPath], {
-      cwd: rootPath,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-
-    if (status) return todayInJst();
-
-    const committedDate = execFileSync('git', ['log', '-1', '--format=%cs', '--', outputPath], {
-      cwd: rootPath,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
-
-    if (/^\d{4}-\d{2}-\d{2}$/.test(committedDate)) return committedDate;
-  } catch {
-    // A missing or unavailable git history contributes no page date.
-  }
-
-  return null;
-}
-
-async function pageLastModified({ sourceLastmod, outputPath, fallbackToOutputMtime = false }) {
-  const lastmod = latestDate([sourceLastmod, gitPageDate(outputPath)]);
-  if (lastmod || !fallbackToOutputMtime) return lastmod;
-
-  try {
-    const outputStat = await stat(new URL(outputPath, root));
-    return formatDate(outputStat.mtime);
-  } catch {
-    return todayInJst();
-  }
-}
-
-function todayInJst(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Tokyo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date);
-  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-  return `${values.year}-${values.month}-${values.day}`;
+// 原稿から作るページは原稿の更新日を使う。手書きのトップページだけは index.html の変更日を使う。
+function pageLastModified({ sourceLastmod, outputPath }) {
+  return sourceLastmod || gitFileDate(outputPath) || todayInJst();
 }
 
 function renderSitemap(entries) {

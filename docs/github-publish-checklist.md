@@ -32,9 +32,8 @@ GitHubにアップロードしたあと、公開URLで確認すること。
 
 ## Markdown原稿
 
-- Obsidian上の原稿が保存されていることを確認する。
+- 公開しないメモや下書きが `content/` に入っていないことを確認する。
 - `npm run build` 後、Concept詳細ページの本文とカード要約を確認する。
-- Vault内の別フォルダを使う場合は `CONCEPTS_DIR` を指定する。
 
 ## Google Search Console
 
